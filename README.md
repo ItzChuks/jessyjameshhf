@@ -11,6 +11,7 @@ Plain HTML, CSS, JavaScript, Tailwind and PocketBase. Upload the folder to any s
 - Clearance fee (₦3,500 per plan): taken from the wallet automatically as soon as a plan's payments are all complete; if the wallet is short it waits for the next top-up. "Request payout" stays locked until it is paid (enforced on the server in pb_hooks/fees.js and wallet.js collectClearance).
 - Member page (admin): tick several plan cards (or Select all) to Complete, Cancel, Make active, Copy usable codes, Reopen used/expired codes or Delete them at once; status changes can be undone.
 - "Codes never expire" switch (Admin > Plan codes): while ON, every unused code stays usable past its last day (dates are not changed; codes marked expired by admin stay expired). OFF: codes go back to their own dates. Stored in app_settings.codes_never_expire (migration 1760000021).
+- Payouts and settlement: after the clearance fee is paid, week 1 = checking records, week 2 = settlement, then "Ready to settle". Admin > Payouts has a tab per stage; "Mark settled" (warns if still in week 1/2). Members see the steps on their plan card and Payouts page. Frontend only.
 - `terms.html` Terms and Conditions
 
 ## Setup (2 edits)
