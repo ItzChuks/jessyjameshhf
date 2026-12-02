@@ -12,6 +12,7 @@ Plain HTML, CSS, JavaScript, Tailwind and PocketBase. Upload the folder to any s
 - Member page (admin): tick several plan cards (or Select all) to Complete, Cancel, Make active, Copy usable codes, Reopen used/expired codes or Delete them at once; status changes can be undone.
 - "Codes never expire" switch (Admin > Plan codes): while ON, every unused code stays usable past its last day (dates are not changed; codes marked expired by admin stay expired). OFF: codes go back to their own dates. Stored in app_settings.codes_never_expire (migration 1760000021).
 - Payouts and settlement: after the clearance fee is paid, week 1 = checking records, week 2 = settlement, then "Ready to settle". Admin > Payouts has a tab per stage; "Mark settled" (warns if still in week 1/2). Members see the steps on their plan card and Payouts page. Frontend only.
+- 4-day gap between joinings: after a member joins (one plan or several at once) they can join again only 4 Lagos calendar days later (joined 2 Dec -> from 6 Dec). Admin-added (imported) plans do not count. Enforced in pb_hooks/wallet.js joinGap; shown on Browse plans and in the rules/terms/FAQ.
 - `terms.html` Terms and Conditions
 
 ## Setup (2 edits)

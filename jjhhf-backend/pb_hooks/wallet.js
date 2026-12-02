@@ -219,7 +219,20 @@ function joinPlan(app, uid, planId, code, opts = {}) {
 // Bulk code reuse: "codes" is a list of plan codes (e.g. a member's own codes from earlier plans, or ones shared with them).
 // Each new membership uses one code, in order; joining fewer times than the number of codes is raised to that number.
 const MAX_SLOTS = 50;   // the most memberships (and plan codes) in ONE join; no limit on how many a member holds
+// A member who joins a plan cannot join another until 4 days later (Lagos calendar days): joined on 2 Dec → can join again from 6 Dec, 00:00.
+// Joining several plans in one go counts as one join. Plans added by the admin ("existing plans") do not count.
+const JOIN_GAP_DAYS = 4;
+function joinGap(app, uid, now = new Date()) {
+  let last; try { last = app.findRecordsByFilter("subscriptions", "user = {:u} && imported != true", "-created", 1, 0, { u: uid })[0]; } catch (_) { }
+  if (!last) return null;
+  const t = new Date(String(last.getString("created")).replace(" ", "T")), l = new Date(t.getTime() + 36e5);     // Lagos = UTC+1
+  const from = new Date(Date.UTC(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate() + JOIN_GAP_DAYS) - 36e5);
+  if (now >= from) return null;
+  const day = d => { const x = new Date(d.getTime() + 36e5); return x.getUTCDate() + " " + MONTHS[x.getUTCMonth()] + " " + x.getUTCFullYear(); };
+  return { joined: t, from, message: "You joined a plan on " + day(t) + ". A new plan can only be joined " + JOIN_GAP_DAYS + " days after your last joining, so you can join again from " + day(from) + "." };
+}
 function joinMany(app, uid, planId, code, qty, codes) {
+  const gap = joinGap(app, uid); if (gap) throw new BadRequestError(gap.message);
   // plan codes: every plan has its own code and a code joins ONE plan; joining fewer times than the number of codes is raised to it
   const list = [];
   [code].concat(Array.isArray(codes) ? codes : []).forEach(c => { if (String(c || "").trim()) { const k = normCode(c); if (!list.includes(k)) list.push(k); } });
@@ -602,4 +615,4 @@ function inTx(fn) {
   }
 }
 
-module.exports = { codesNeverExpire, collectClearance, deletePlans, FEES, MAX_SLOTS, naira, post, credit, collect, joinPlan, joinMany, importPlan, importMany, editPlan, editGroup, setGroupStatus, groupOf, markCodesUsed, wipeMemberData, MEMBER_DATA, balanceOf, inTx, syncSub, ts, DONE, codeState, normCode };
+module.exports = { JOIN_GAP_DAYS, joinGap, codesNeverExpire, collectClearance, deletePlans, FEES, MAX_SLOTS, naira, post, credit, collect, joinPlan, joinMany, importPlan, importMany, editPlan, editGroup, setGroupStatus, groupOf, markCodesUsed, wipeMemberData, MEMBER_DATA, balanceOf, inTx, syncSub, ts, DONE, codeState, normCode };

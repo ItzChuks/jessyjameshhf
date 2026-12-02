@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-<link rel="preconnect" href="https://jessyjameshhf-production.up.railway.app" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="tailwind.css?v=20261130a"><script src="theme.js?v=20261130a"></script><script src="https://cdn.jsdelivr.net/npm/pocketbase@0.26.8/dist/pocketbase.umd.js"></script><script src="mock.js?v=20261130a"></script><script src="pdf.js?v=20261130a"></script><script src="app.js?v=20261130a"></script><title>Dashboard – Jessy James Helping Hands Foundation</title></head>
+<link rel="preconnect" href="https://jessyjameshhf-production.up.railway.app" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="tailwind.css?v=20261202a"><script src="theme.js?v=20261202a"></script><script src="https://cdn.jsdelivr.net/npm/pocketbase@0.26.8/dist/pocketbase.umd.js"></script><script src="mock.js?v=20261202a"></script><script src="pdf.js?v=20261202a"></script><script src="app.js?v=20261202a"></script><title>Dashboard – Jessy James Helping Hands Foundation</title></head>
 <body class="bg-slate-50 text-slate-800"><div id="app"></div>
 <script>
 if (guard()) {
@@ -27,7 +27,16 @@ const waitBanner = (ws, bal) => {
 
 // Joining a plan, once or several times at once (up to MAX_SLOTS in one go; no limit on how many a member holds). Each time is a separate
 // membership with its own joining fee, payments, payout and plan code. An optional plan code applies once, to the first one.
+// 4 days between joinings (Lagos calendar days; joining several plans in one go counts once; admin-added plans don't count)
+const joinWait = async () => {
+  const last = await pb.collection('subscriptions').getFirstListItem(pb.filter('user = {:u} && imported != true', { u: U().id }), { sort: '-created', fields: 'created' }).catch(() => null);
+  if (!last) return null;
+  const t = parseTs(last.created), l = new Date(t.getTime() + 36e5), from = new Date(Date.UTC(l.getUTCFullYear(), l.getUTCMonth(), l.getUTCDate() + JOIN_GAP_DAYS) - 36e5);
+  return Date.now() < from.getTime() ? { joined: t, from } : null;
+};
+const joinWaitMsg = w => `You joined a plan on ${fmtDay(w.joined)}. A new plan can only be joined ${JOIN_GAP_DAYS} days after your last joining, so you can join again from <b>${fmtDay(w.from)}</b>.`;
 window.join = async id => {
+  const w = await joinWait(); if (w) return toast(joinWaitMsg(w).replace(/<\/?b>/g, ''), 1, 8000);
   const pl = (window._pl || []).find(p => p.id === id) || await pb.collection('plans').getOne(id).catch(() => null);
   if (!pl) return toast('That plan could not be found.', 1);
   const [bal, myCodes] = await Promise.all([walletBal(),
@@ -194,7 +203,8 @@ const startApp = () => layout({ brand: BRAND_SHORT, nav: [['overview', 'Overview
   },
   async plans(m) {
     const l = await pb.collection('plans').getFullList({ filter: 'active=true' });
-    m.innerHTML = head('Browse plans', 'Search, filter and compare every plan, then join. The ' + naira(FEES.join) + ' registration fee is taken from your wallet each time you join a plan.') + '<div id="ex"></div>';
+    const w = await joinWait();
+    m.innerHTML = head('Browse plans', 'Search, filter and compare every plan, then join. The ' + naira(FEES.join) + ' registration fee is taken from your wallet each time you join a plan.') + (w ? '<div class="mb-4 rounded-lg border bg-amber-50 border-amber-200 text-amber-900 px-3 py-2 text-sm">' + joinWaitMsg(w) + '</div>' : '') + '<div id="ex"></div>';
     explorer($('#ex'), l, { quick: p => `<button onclick="join('${p.id}')" class="${btn} flex-1">Join plan</button>` });
   },
   async mine(m) {
